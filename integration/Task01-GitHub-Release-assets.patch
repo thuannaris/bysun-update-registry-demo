@@ -1,0 +1,143 @@
+diff --git a/src/BYSUN.Update.Client/DownloadManager.cs b/src/BYSUN.Update.Client/DownloadManager.cs
+index 74b789a..57b88f8 100644
+--- a/src/BYSUN.Update.Client/DownloadManager.cs
++++ b/src/BYSUN.Update.Client/DownloadManager.cs
+@@ -57,7 +57,8 @@ internal sealed class DownloadManager(HttpClient http)
+     private async Task DownloadAttemptAsync(UpdateRelease release, string partial, IProgress<DownloadProgress>? progress,
+         int attempt, CancellationToken cancellationToken)
+     {
+-        using var response = await GetAsync(release.PackageUrl, cancellationToken).ConfigureAwait(false);
++        using var response = await GetAsync(release.PackageUrl, cancellationToken, allowGitHubAsset: true)
++            .ConfigureAwait(false);
+         if (response.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests ||
+             (int)response.StatusCode is >= 500 and <= 599)
+             throw new RetryableDownloadException($"Temporary HTTP failure ({(int)response.StatusCode}).");
+@@ -99,17 +100,46 @@ internal sealed class DownloadManager(HttpClient http)
+         await UpdateVerification.VerifyPackageAsync(file, release, cancellationToken).ConfigureAwait(false);
+     }
+ 
+-    private async Task<HttpResponseMessage> GetAsync(Uri url, CancellationToken cancellationToken)
++    private async Task<HttpResponseMessage> GetAsync(Uri url, CancellationToken cancellationToken,
++        bool allowGitHubAsset = false)
+     {
+         if (url.Scheme != Uri.UriSchemeHttps)
+             throw new InvalidDataException("HTTPS is required.");
+         var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+             .ConfigureAwait(false);
+-        if (response.RequestMessage?.RequestUri != url || (int)response.StatusCode is >= 300 and < 400)
++        if (response.RequestMessage?.RequestUri != url)
+         {
+             response.Dispose();
+             throw new InvalidDataException("HTTP redirects are disabled.");
+         }
++        if ((int)response.StatusCode is < 300 or >= 400)
++            return response;
++
++        Uri? target = response.Headers.Location;
++        bool isAssetRedirect = allowGitHubAsset && (int)response.StatusCode is 301 or 302 or 303 or 307 or 308 &&
++            IsGitHubRelease(url) && IsGitHubAsset(target);
++        response.Dispose();
++        if (!isAssetRedirect)
++            throw new InvalidDataException("HTTP redirect is not an approved GitHub Release asset redirect.");
++
++        response = await http.GetAsync(target!, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
++            .ConfigureAwait(false);
++        if (response.RequestMessage?.RequestUri != target || (int)response.StatusCode is >= 300 and < 400)
++        {
++            response.Dispose();
++            throw new InvalidDataException("Multiple HTTP redirects are disabled.");
++        }
+         return response;
+     }
++
++    private static bool IsGitHubRelease(Uri url) =>
++        url.Host == "github.com" && url.IsDefaultPort && url.UserInfo.Length == 0 &&
++        url.Query.Length == 0 && url.Fragment.Length == 0 &&
++        url.AbsolutePath.Split('/') is ["", { Length: > 0 }, { Length: > 0 }, "releases", "download",
++            { Length: > 0 }, { Length: > 0 }];
++
++    private static bool IsGitHubAsset(Uri? target) =>
++        target is { IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true } &&
++        target.UserInfo.Length == 0 && target.Fragment.Length == 0 &&
++        target.Host is "release-assets.githubusercontent.com" or "objects.githubusercontent.com";
+ }
+diff --git a/tests/BYSUN.Update.Tests/GitHubAssetDownloadTests.cs b/tests/BYSUN.Update.Tests/GitHubAssetDownloadTests.cs
+new file mode 100644
+index 0000000..41f11df
+--- /dev/null
++++ b/tests/BYSUN.Update.Tests/GitHubAssetDownloadTests.cs
+@@ -0,0 +1,74 @@
++using System.Net;
++using BYSUN.Update.Client;
++using BYSUN.Update.Models;
++
++namespace BYSUN.Update.Tests;
++
++public sealed class GitHubAssetDownloadTests
++{
++    [Theory]
++    [InlineData("https://release-assets.githubusercontent.com/path?temporary=1", false, true)]
++    [InlineData("https://objects.githubusercontent.com/path", false, true)]
++    [InlineData("http://release-assets.githubusercontent.com/path", false, false)]
++    [InlineData("https://release-assets.githubusercontent.com.invalid/path", false, false)]
++    [InlineData("https://release-assets.githubusercontent.com/path", true, false)]
++    public async Task OnlyFollowsOneApprovedAssetRedirect(string target, bool secondRedirect, bool allowed)
++    {
++        using var fixture = new UpdateFixture
++        {
++            PackageUrl = new Uri("https://github.com/bysun/registry/releases/download/bysun-test-v2.0.0/bysun-test-2.0.0.zip")
++        };
++        await fixture.ConfigureAsync();
++        var package = UpdateFixture.MakePackage();
++        byte[] manifest = fixture.Manifest(fixture.Release(package));
++        var handler = new ReleaseHandler(fixture.ManifestUrl, fixture.PackageUrl, new Uri(target),
++            manifest, package.Bytes, secondRedirect);
++        using var client = new UpdateClient(fixture.Root, handler);
++        await client.InitializeAsync();
++        await client.CheckForUpdatesAsync();
++        if (allowed)
++        {
++            await client.DownloadUpdateAsync();
++            Assert.Equal(UpdatePhase.Downloaded, client.GetUpdateStatus().Phase);
++            Assert.Equal(1, handler.AssetRequests);
++        }
++        else
++        {
++            await Assert.ThrowsAsync<InvalidDataException>(() => client.DownloadUpdateAsync());
++            Assert.Equal(secondRedirect ? 1 : 0, handler.AssetRequests);
++        }
++    }
++
++    private sealed class ReleaseHandler(Uri manifest, Uri package, Uri target, byte[] signed, byte[] bytes, bool twice)
++        : HttpMessageHandler
++    {
++        public int AssetRequests { get; private set; }
++
++        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
++        {
++            HttpResponseMessage response;
++            if (request.RequestUri == manifest)
++                response = new(HttpStatusCode.OK) { Content = new ByteArrayContent(signed) };
++            else if (request.RequestUri == package)
++                response = Redirect(target);
++            else
++            {
++                Assert.Equal(target, request.RequestUri);
++                Assert.Null(request.Headers.Authorization);
++                AssetRequests++;
++                response = twice
++                    ? Redirect(new Uri("https://objects.githubusercontent.com/second"))
++                    : new(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) };
++            }
++            response.RequestMessage = request;
++            return Task.FromResult(response);
++        }
++
++        private static HttpResponseMessage Redirect(Uri location)
++        {
++            var response = new HttpResponseMessage(HttpStatusCode.Redirect);
++            response.Headers.Location = location;
++            return response;
++        }
++    }
++}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "expiresUtc": "2099-01-01T00:00:00Z",
+  "releases": [
+    {
+      "appId": "bysun-media",
+      "version": "1.0.0",
+      "channel": "stable",
+      "releaseNotes": "Ví dụ minh họa. Gói này không tồn tại.",
+      "packageUrl": "https://example.invalid/bysun-media-1.0.0.zip",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "packageSize": 1,
+      "expandedSize": 1
+    }
+  ]
+}

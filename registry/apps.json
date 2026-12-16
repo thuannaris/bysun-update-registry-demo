@@ -1,0 +1,26 @@
+[
+  {
+    "appId": "bysun-media",
+    "entryPoint": "bysun-media.exe"
+  },
+  {
+    "appId": "bysun-pdf",
+    "entryPoint": "bysun-pdf.exe"
+  },
+  {
+    "appId": "bysun-image",
+    "entryPoint": "bysun-image.exe"
+  },
+  {
+    "appId": "bysun-toolbox",
+    "entryPoint": "bysun-toolbox.exe"
+  },
+  {
+    "appId": "bysun-compress",
+    "entryPoint": "bysun-compress.exe"
+  },
+  {
+    "appId": "bysun-sync",
+    "entryPoint": "bysun-sync.exe"
+  }
+]

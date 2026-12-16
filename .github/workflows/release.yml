@@ -1,0 +1,82 @@
+name: Publish BYSUN release
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_id:
+        description: Registered AppId (bysun-demo for demo mode)
+        type: string
+        required: true
+      version:
+        description: SemVer (for example, 1.0.0 or 1.1.0-beta.1)
+        type: string
+        required: true
+      target:
+        description: Registry environment
+        type: choice
+        options: [production, demo]
+        default: production
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bysun-registry-publication
+  queue: max
+
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Validate source, build, test and package
+        shell: pwsh
+        env:
+          APP_ID: ${{ inputs.app_id }}
+          APP_VERSION: ${{ inputs.version }}
+          RELEASE_TARGET: ${{ inputs.target }}
+        run: |
+          ./scripts/Build-Package.ps1 -AppId $env:APP_ID -Version $env:APP_VERSION -OutputDirectory "$env:RUNNER_TEMP/bysun-package" -Demo:($env:RELEASE_TARGET -eq 'demo')
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bysun-package
+          path: ${{ runner.temp }}/bysun-package/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  publish:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 30
+    environment: registry-${{ inputs.target }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: bysun-package
+          path: ${{ runner.temp }}/bysun-package
+      - name: Publish verified Release, then sign and commit manifest
+        shell: pwsh
+        env:
+          APP_ID: ${{ inputs.app_id }}
+          APP_VERSION: ${{ inputs.version }}
+          RELEASE_TARGET: ${{ inputs.target }}
+          GH_TOKEN: ${{ github.token }}
+          BYSUN_MANIFEST_PRIVATE_KEY_PEM: ${{ secrets.BYSUN_MANIFEST_PRIVATE_KEY_PEM }}
+        run: |
+          $demo = $env:RELEASE_TARGET -eq 'demo'
+          $publicKey = if ($demo) { './keys/demo.public.pem' } else { './keys/registry.public.pem' }
+          $packages = @(Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/bysun-package" -File)
+          if ($packages.Count -ne 1) { throw 'Expected exactly one ZIP from the build job.' }
+          ./scripts/Release.ps1 -AppId $env:APP_ID -Version $env:APP_VERSION -Commit $env:GITHUB_SHA -Package $packages[0].FullName -PublicKeyPath $publicKey -Demo:$demo

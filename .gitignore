@@ -1,0 +1,6 @@
+artifacts/
+**/bin/
+**/obj/
+*.pem
+*.pfx
+!keys/*.public.pem
