@@ -11,6 +11,8 @@
             <MenuItem Header="_Help" AutomationProperties.Name="Help">
                 <MenuItem x:Name="CheckMenu" Header="_Check for Updates"
                           AutomationProperties.Name="Check for Updates" Click="OnCheck" IsEnabled="False" />
+                <MenuItem x:Name="LogMenu" Header="Open Update _Log"
+                          AutomationProperties.Name="Open Update Log" Click="OnOpenLog" IsEnabled="False" />
             </MenuItem>
         </Menu>
         <Border DockPanel.Dock="Top" Background="#17384F" Padding="30,23">

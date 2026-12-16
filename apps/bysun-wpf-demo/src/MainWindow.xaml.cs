@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -14,6 +15,7 @@ public partial class MainWindow : Window
     private UpdateRelease? offer;
     private CancellationTokenSource? operation;
     private bool handingOff;
+    private string? updateLog;
 
     private static string Version => typeof(MainWindow).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
@@ -46,6 +48,8 @@ public partial class MainWindow : Window
             if (!string.Equals(installed.ToString(), Version, StringComparison.Ordinal))
                 throw new InvalidDataException("Phiên bản EXE khác với thông tin bản cài.");
             ChannelText.Text = $"Kênh cập nhật · {config.Channel}";
+            updateLog = Path.Combine(config.StateDirectory, "update.log");
+            LogMenu.IsEnabled = true;
             SetStatus("Sẵn sàng kiểm tra cập nhật", "Mở Help → Check for Updates để kiểm tra manifest trên GitHub.");
             CheckMenu.IsEnabled = true;
         }
@@ -160,6 +164,24 @@ public partial class MainWindow : Window
     }
 
     private void OnCancel(object sender, RoutedEventArgs e) => operation?.Cancel();
+
+    private void OnOpenLog(object sender, RoutedEventArgs e)
+    {
+        if (updateLog is null || !File.Exists(updateLog))
+        {
+            SetStatus("Chưa có nhật ký cài đặt", "Bootstrapper tạo nhật ký khi thực hiện một bản cập nhật.");
+            return;
+        }
+        try
+        {
+            UpdateConfiguration.EnsureOrdinaryPath(updateLog);
+            using var viewer = Process.Start(new ProcessStartInfo(updateLog) { UseShellExecute = true });
+        }
+        catch (Exception exception)
+        {
+            SetStatus("Không thể mở nhật ký", exception.Message);
+        }
+    }
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
