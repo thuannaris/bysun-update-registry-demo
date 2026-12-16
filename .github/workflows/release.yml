@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       app_id:
-        description: Registered AppId (bysun-demo for demo mode)
+        description: Registered AppId (for example bysun-demo or bysun-wpf-demo in demo mode)
         type: string
         required: true
       version:

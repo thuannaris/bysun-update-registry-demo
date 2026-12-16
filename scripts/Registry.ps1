@@ -62,7 +62,7 @@ function Assert-AppId([string] $AppId) {
 
 function Get-App([string] $AppId, [switch] $Demo) {
     Assert-AppId $AppId
-    if ($Demo) { $apps = @((Read-RegistryJson (Get-Content (Join-Path $script:RegistryRoot 'registry/demo.json') -Raw))) }
+    if ($Demo) { $apps = Read-RegistryJson (Get-Content (Join-Path $script:RegistryRoot 'registry/demo.json') -Raw) }
     else { $apps = Read-RegistryJson (Get-Content (Join-Path $script:RegistryRoot 'registry/apps.json') -Raw) }
     $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($entry in $apps) {

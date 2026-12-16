@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Windows application update orchestration and HTTPS downloads.</Description>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../BYSUN.Update.Models/BYSUN.Update.Models.csproj" />
+    <ProjectReference Include="../BYSUN.Update.Security/BYSUN.Update.Security.csproj" />
+  </ItemGroup>
+</Project>

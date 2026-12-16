@@ -1,1 +1,4 @@
-{"appId":"bysun-demo","entryPoint":"BYSUN.Registry.Demo.exe"}
+[
+  {"appId":"bysun-demo","entryPoint":"BYSUN.Registry.Demo.exe"},
+  {"appId":"bysun-wpf-demo","entryPoint":"BYSUN.Demo.exe"}
+]

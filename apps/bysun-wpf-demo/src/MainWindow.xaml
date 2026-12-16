@@ -1,0 +1,88 @@
+<Window x:Class="BYSUN.Demo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="BYSUN Demo" Width="660" Height="560" MinWidth="560" MinHeight="490"
+        WindowStartupLocation="CenterScreen" Background="#EEF3F7"
+        FontFamily="Segoe UI" FontSize="14" Foreground="{StaticResource Ink}"
+        Loaded="OnLoaded" Closing="OnClosing">
+    <DockPanel LastChildFill="True">
+        <Menu DockPanel.Dock="Top" Background="White" Padding="9,4"
+              AutomationProperties.Name="Application menu">
+            <MenuItem Header="_Help" AutomationProperties.Name="Help">
+                <MenuItem x:Name="CheckMenu" Header="_Check for Updates"
+                          AutomationProperties.Name="Check for Updates" Click="OnCheck" IsEnabled="False" />
+            </MenuItem>
+        </Menu>
+        <Border DockPanel.Dock="Top" Background="#17384F" Padding="30,23">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="BYSUN Demo" Foreground="White" FontSize="29" FontWeight="SemiBold" />
+                    <TextBlock Text="Windows Update" Foreground="#CFDFE8" Margin="0,3,0,0" />
+                </StackPanel>
+                <Border Grid.Column="1" Background="#244A62" Padding="14,8" CornerRadius="5"
+                        VerticalAlignment="Center" Margin="10,0,0,0">
+                    <TextBlock x:Name="VersionText" AutomationProperties.AutomationId="AppVersion"
+                               Foreground="White" FontWeight="SemiBold" />
+                </Border>
+            </Grid>
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="26,22,26,24">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Background="White" BorderBrush="#CEDAE4" BorderThickness="1" CornerRadius="6"
+                        Padding="20,16">
+                    <StackPanel>
+                        <TextBlock x:Name="StatusTitle" Text="Đang khởi tạo"
+                                   AutomationProperties.AutomationId="UpdateStatusTitle"
+                                   AutomationProperties.LiveSetting="Polite" FontSize="20" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="StatusDetail" AutomationProperties.AutomationId="UpdateStatusDetail"
+                                   TextWrapping="Wrap" Foreground="{StaticResource SecondaryInk}" Margin="0,6,0,0" />
+                        <StackPanel x:Name="TransferPanel" Visibility="Collapsed" Margin="0,12,0,0">
+                            <ProgressBar x:Name="TransferProgress" Height="9" Minimum="0" Maximum="100"
+                                         Foreground="#0E6E82" AutomationProperties.Name="Download progress" />
+                            <TextBlock x:Name="TransferText" Margin="0,4,0,0"
+                                       Foreground="{StaticResource SecondaryInk}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="OfferPanel" Grid.Row="1" Visibility="Collapsed"
+                        BorderThickness="1" BorderBrush="#BBD3DE" CornerRadius="6"
+                        Background="#F8FCFD" Padding="20,15" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock x:Name="OfferHeading" FontSize="16" FontWeight="SemiBold"
+                                   AutomationProperties.AutomationId="UpdateOffer" TextWrapping="Wrap" />
+                        <TextBox x:Name="ReleaseNotes" IsReadOnly="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" MaxHeight="88" Margin="0,5,0,8"
+                                 BorderThickness="0" Background="Transparent"
+                                 Foreground="{StaticResource SecondaryInk}"
+                                 AutomationProperties.Name="Release notes" />
+                        <CheckBox x:Name="RestartOption" Content="Restart automatically after update"
+                                  AutomationProperties.Name="Restart automatically after update"
+                                  IsChecked="True" Margin="0,2,0,12" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="UpdateButton" Content="Update Now" Click="OnUpdate"
+                                    Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                            <Button x:Name="LaterButton" Content="Later" Click="OnLater" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <DockPanel Grid.Row="2" Margin="0,14,0,0" LastChildFill="False">
+                    <TextBlock x:Name="ChannelText" AutomationProperties.AutomationId="UpdateChannel"
+                               DockPanel.Dock="Left" VerticalAlignment="Center"
+                               Foreground="{StaticResource SecondaryInk}" />
+                    <Button x:Name="CancelButton" Content="Cancel Download" Click="OnCancel"
+                            DockPanel.Dock="Right" Visibility="Collapsed" />
+                </DockPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

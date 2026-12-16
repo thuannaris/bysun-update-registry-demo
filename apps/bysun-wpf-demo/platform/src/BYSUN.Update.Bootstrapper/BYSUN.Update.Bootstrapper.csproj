@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Standalone transactional Windows update installer.</Description>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BYSUN.Update.Models/BYSUN.Update.Models.csproj" />
+    <ProjectReference Include="../BYSUN.Update.Security/BYSUN.Update.Security.csproj" />
+  </ItemGroup>
+</Project>
